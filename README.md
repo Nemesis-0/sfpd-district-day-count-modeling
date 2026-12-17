@@ -16,6 +16,8 @@ Temporal summaries and district-day counts are indexed by the recorded **Inciden
 **Snapshot date:** July 22, 2026  
 **Primary analysis period:** January 1, 2018 – December 31, 2025
 
+Later downloads from DataSF may yield slightly different counts because historical records are periodically revised.
+
 The raw snapshot contains:
 
 - **1,048,600 rows**
