@@ -1,12 +1,37 @@
 """Calendar composition and date-block sensitivity for the 2026-07-22 SFPD extract."""
 import argparse
 from pathlib import Path
+import hashlib
 
 import numpy as np
 import pandas as pd
 
 
-def panel(path):
+RAW = "345898262ee8ec4604a29d38933519e2ece9ca8069756e24111d837df3de04d0"
+PANEL = Path(__file__).with_name("district_counts.csv")
+PANEL_HASH = "1c4ba618db190d22ecd12a150685e186a7f510f05d5192c96104c591cfade079"
+
+
+def panel(path=None):
+    """Return daily totals plus ten district counts in calendar order."""
+    if path is None:
+        raw = PANEL.read_bytes().replace(b"\r\n", b"\n")
+        if hashlib.sha256(raw).hexdigest() != PANEL_HASH:
+            raise ValueError("The archived district panel changed")
+        wide = pd.read_csv(PANEL, index_col="date", parse_dates=["date"])
+        total = wide.pop("all_initial")
+        calendar = pd.date_range("2018-01-01", "2025-12-31")
+        if (not wide.index.equals(calendar) or wide.shape != (2922, 10)
+                or total.sum() != 709510 or wide.to_numpy().sum() != 697486
+                or (wide.sum(axis=1) > total).any() or wide.min().min() < 0):
+            raise ValueError("Archived panel totals or dates changed")
+        return total, wide
+    digest = hashlib.sha256()
+    with open(path, "rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    if digest.hexdigest() != RAW:
+        raise ValueError("Expected the original 2026-07-22 DataSF extract")
     cols = ["Incident Date", "Incident Year", "Incident ID", "Police District",
             "Report Type Description"]
     data = pd.read_csv(path, usecols=cols)
@@ -23,6 +48,10 @@ def panel(path):
     if (count != (1048600, 869759) or total.sum() != 709510 or
             wide.shape != (2922, 10) or wide.to_numpy().sum() != 697486):
         raise ValueError("Snapshot differs from the study population")
+    archived_total, archived_wide = panel()
+    if not (archived_total.equals(total) and archived_wide.equals(wide)):
+        raise ValueError("Raw extract disagrees with the published daily counts")
+    print("Verified the original extract and all 29,220 district-day counts")
     return total, wide
 
 
@@ -81,5 +110,5 @@ def main(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", nargs="?", type=Path,
-                        default=Path("sfpd_incidents_2018_present_2026-07-22.csv"))
+                        help="Optional original CSV for record-level verification")
     main(parser.parse_args().input)

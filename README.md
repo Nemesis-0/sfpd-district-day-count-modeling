@@ -1,8 +1,12 @@
 # District-Day Count Modeling of Police Incident Reports
 
-This project analyzes San Francisco Police Department (SFPD) incident reports using **PySpark, Spark SQL, and statistical count modeling**. The analysis emphasizes reproducible data processing, careful construction of analytical units, temporal and geographic patterns, model diagnostics, and robustness assessment.
+How much does the apparent seasonality of San Francisco police incident reports depend on how we account for nearby days? I used Spark to collapse multiple rows for the same incident, then fit count models to 29,220 district-days from 2018 through 2025.
 
-Across ten districts, the adjusted count ratio for 2025 versus 2018 stayed close to 0.625 when influential years were omitted. The smaller April–January contrast was more sensitive to time dependence. [Block analysis](#how-much-does-the-dependence-assumption-matter) · [Large residuals and the event calendar](#which-district-days-drive-the-largest-errors)
+The estimated 2025 count was 62.5% of the 2018 level after adjustment. The smaller April–January difference was less stable. Its 95% interval excluded a ratio of one with 14-day blocks but included one with 28- or 56-day blocks. These counts measure reporting volume. Population exposure and the probability of reporting are unknown.
+
+[Block analysis](#how-much-does-the-dependence-assumption-matter) · [Large residuals and the event calendar](#which-district-days-drive-the-largest-errors)
+
+[Run the analysis on daily counts](#reproducibility) · [Inspect the panel](district_counts.csv)
 
 ## Project Overview
 
@@ -14,7 +18,7 @@ Temporal summaries and district-day counts are indexed by the recorded **Inciden
 
 ## Data
 
-**Source:** DataSF, *Police Department Incident Reports: 2018 to Present*  
+**Source** · [DataSF, Police Department Incident Reports 2018 to Present](https://data.sfgov.org/d/wg3w-h783)<br>
 **Snapshot date:** July 22, 2026  
 **Primary analysis period:** January 1, 2018 – December 31, 2025
 
@@ -26,7 +30,7 @@ The raw snapshot contains:
 - **869,759 unique report IDs**
 - **709,510 Initial-report IDs** in the primary analysis population
 
-The raw CSV is not included in this repository because of its size. To reproduce the analysis, download the DataSF dataset and save the snapshot locally as:
+The raw CSV is too large to include. The archived July 22 extract used this filename:
 
 ```text
 sfpd_incidents_2018_present_2026-07-22.csv
@@ -192,7 +196,7 @@ The [calendar sensitivity script](calendar_sensitivity.py) fits the same log mea
 
 The April interval includes 1 at 28 and 56 days. The April ratio also moves to 0.988 without 2020, 0.925 without 2023 and 0.977 without both. The estimated 2025 ratio stays near 0.625 in those fits. A common sign preserves within-block co-movement but does not model dependence across blocks or uncertainty about the dispersion estimate. Dates with extreme residuals require independent evidence before attribution.
 
-With the July 22 extract in the project root, run `python3 -B calendar_sensitivity.py`. The additional calculation was tested with Python 3.12.16, NumPy 2.3.5 and pandas 2.2.3. The script checks both populations. It leaves the original Spark workflow unchanged.
+Using the included daily counts, run `python3 -B calendar_sensitivity.py`. The additional calculation was tested with Python 3.12.16, NumPy 2.3.5 and pandas 2.2.3. The script checks both populations. It leaves the original Spark workflow unchanged.
 
 ### Which district days drive the largest errors?
 
@@ -280,8 +284,8 @@ The raw CSV remains local and is intentionally excluded from version control.
 ## Requirements
 
 - Python 3
-- Java 17
-- PySpark
+- Java 17 or 21 for the notebook
+- PySpark 4 for the notebook
 - pandas
 - NumPy
 - Matplotlib
@@ -295,26 +299,24 @@ pip install -r requirements.txt
 
 ## Reproducibility
 
-1. Download the SFPD incident-report dataset from DataSF.
-2. Save the CSV in the project directory as:
+### Daily counts and model diagnostics
 
-```text
-sfpd_incidents_2018_present_2026-07-22.csv
-```
+With NumPy and pandas installed, run these two commands from the repository root.
 
-3. Install the required Python packages:
+    python3 -B calendar_sensitivity.py
+    python3 -B event_days.py
 
-```bash
-pip install -r requirements.txt
-```
+The [daily panel](district_counts.csv) contains 2,922 dates. The first count column includes all 709,510 initial reports. The ten district columns cover 697,486 of those reports. Reports outside San Francisco or without a usable district explain the difference. The scripts check the table, refit the count model and report how the estimates change across block lengths, omitted years and event dates. Only the category breakdown requires individual records.
 
-4. Ensure Java 17 is available for PySpark.
-5. Open and run:
+I derived these counts from the July 22, 2026 [DataSF extract](https://data.sfgov.org/d/wg3w-h783), released under the [Open Data Commons Public Domain Dedication and License](https://opendatacommons.org/licenses/pddl/1-0/). The public table contains no report identifiers or individual locations.
 
-```text
-sfpd_district_day_count_modeling.ipynb
-```
+### Rebuild from the original file
 
-The notebook uses `America/Los_Angeles` as the Spark SQL session time zone.
+    python3 -B calendar_sensitivity.py sfpd_incidents_2018_present_2026-07-22.csv
+    python3 -B event_days.py sfpd_incidents_2018_present_2026-07-22.csv
 
-The current notebook contains a local Homebrew Java 17 path in the environment setup cell. Users on other systems may need to update `JAVA_HOME` to match their local Java installation.
+With a path supplied, the scripts verify the SHA-256 in [calendar_sensitivity.py](calendar_sensitivity.py), rebuild the panel and compare each count. A fresh download can include revisions to older incidents. Renaming it will not reproduce the archived extract.
+
+### Run the full Spark notebook
+
+Use a separate Python environment and run `python3 -m pip install -r requirements.txt`. The [notebook](sfpd_district_day_count_modeling.ipynb) uses an existing `JAVA_HOME` or locates Java on `PATH`. Spark interprets timestamps in `America/Los_Angeles`. The default input is the July extract in the project root. To explore a different vintage, set `SFPD_CSV` to its path before starting the kernel. Keep the original date window and check the population counts before comparing results.

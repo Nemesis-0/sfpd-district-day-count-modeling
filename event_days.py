@@ -68,7 +68,10 @@ def run(path):
     i = top[0]
     nearby = dates[i] + pd.to_timedelta([k*7 for k in range(-4, 5) if k], unit="D")
     print("Same district, four matched weekdays before and after", wide.loc[nearby, districts[i]].mean())
-    check_categories(path, dates[i], districts[i], y[i])
+    if path is not None:
+        check_categories(path, dates[i], districts[i], y[i])
+    else:
+        print("Category breakdown skipped. It requires the original extract.")
     adjusted = fit(pd.concat([x, flags], axis=1), y)[0]
     comparisons = {"all": ratios, "two indicators": adjusted}
     for name, omit in [("10 cells", np.isin(np.arange(len(y)), top)),
@@ -88,5 +91,5 @@ def run(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", nargs="?", type=Path,
-                        default=Path("sfpd_incidents_2018_present_2026-07-22.csv"))
+                        help="Optional original CSV for record-level verification")
     run(parser.parse_args().input)
