@@ -2,9 +2,9 @@
 
 **How sensitive are seasonal patterns in San Francisco police reports to dependence between nearby days?**
 
-Initial reports were grouped by incident date across ten districts from 2018 through 2025. The estimated April-to-January count ratio was 0.941. With blocks starting on January 1, 2018, its 95% interval excluded 1 for 14-day blocks and included 1 for 28- and 56-day blocks.
+The apparent April dip came mostly from 2020. Across ten districts, April averaged 66% as many initial reports per day as January that year. In every other year from 2018 to 2025, the ratio was between 0.95 and 1.03. San Francisco’s COVID-19 shelter-in-place order took effect in March 2020. The comparison cannot isolate its effect on incidents or reporting.
 
-The annual comparison was more stable. Adjusted daily report volume in 2025 was 62.5% of the 2018 level. The panel covers 29,220 district-days. Unknown population exposure and reporting probabilities limit what report counts can say about underlying crime rates.
+After adjustment for district and calendar effects, the April-to-January ratio was 0.941 across all 29,220 district-days and 0.988 when 2020 was omitted. The 2025-to-2018 ratio stayed near 0.625. These estimates describe reports by incident date. Population exposure and the probability of reporting are unknown.
 
 [Block analysis](#how-much-does-the-dependence-assumption-matter) · [Large residuals and the event calendar](#which-district-days-drive-the-largest-errors)
 
@@ -153,7 +153,7 @@ NB2 is therefore retained as the primary count model.
 
 After simultaneously adjusting for district, year, month, and weekday:
 
-- Expected daily report volume in **2025 is approximately 62.5% of the corresponding 2018 level**.
+- The model estimates a common 2025-to-2018 ratio of **0.625** across districts. Unadjusted ratios of mean daily reports varied from 0.425 in Central to 0.822 in Tenderloin.
 - Geographic differences across police districts remain substantial.
 - Calendar-month effects are comparatively modest relative to the annual shifts.
 - August remains slightly above the January reference level, while March and April are lower.
@@ -195,6 +195,8 @@ The annual comparison and the Friday-to-Monday contrast stayed on the same side 
 | April / January | 0.941 | 0.895–0.990 | 0.884–1.002 | 0.875–1.011 |
 | August / January | 1.030 | 0.980–1.083 | 0.967–1.096 | 0.958–1.105 |
 | Friday / Monday | 1.101 | 1.087–1.114 | 1.087–1.115 | 1.085–1.117 |
+
+The 28-day April interval barely includes 1. Shifting the block boundaries by 0 through 27 days, while retaining partial blocks at either end, gave upper limits from 0.997 to 1.009. Only 16 of the 28 intervals included 1. All grids use the same observations and restart from the same random stream. They illustrate sensitivity to block placement and do not provide 28 independent tests.
 
 The April ratio also moves to 0.988 without 2020, 0.925 without 2023 and 0.977 without both. The estimated 2025 ratio stays near 0.625 in those fits. A common sign preserves within-block co-movement but does not model dependence across blocks or uncertainty about the dispersion estimate. Dates with extreme residuals require independent evidence before attribution.
 

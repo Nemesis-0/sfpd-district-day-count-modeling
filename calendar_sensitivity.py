@@ -1,5 +1,6 @@
 """Calendar composition and date-block sensitivity for the 2026-07-22 SFPD extract."""
 import argparse
+from copy import deepcopy
 from pathlib import Path
 import hashlib
 
@@ -55,6 +56,23 @@ def panel(path=None):
     return total, wide
 
 
+def shifted_april(effect, daily, rng, draws):
+    """Slide the 28-day boundaries without dropping dates or changing the fit."""
+    estimates = []
+    # Reuse the same random stream for each grid. Partial end blocks can
+    # change the block count, so cache the signs separately for each size.
+    signs = {}
+    for offset in range(28):
+        starts = np.unique(np.r_[0, np.arange(offset, len(daily), 28)])
+        blocks = np.add.reduceat(daily, starts)
+        n = len(blocks)
+        if n not in signs:
+            signs[n] = deepcopy(rng).choice([-1., 1.], size=(draws, n))
+        q = np.quantile(signs[n] @ blocks, [.025, .975])
+        estimates.append(np.exp(effect + q))
+    return np.asarray(estimates)
+
+
 def score_blocks(wide, alpha=.0382, draws=9999):
     # Refit the NB2 mean at fixed dispersion. One score vector per calendar day.
     dates = wide.index
@@ -86,16 +104,31 @@ def score_blocks(wide, alpha=.0382, draws=9999):
     for length in (14, 28, 56):
         # Adjacent blocks start Jan 1, 2018. Include the short final block.
         blocks = np.add.reduceat(influence[:, selected], np.arange(0, len(dates), length))
+        if length == 28:
+            april = selected[1]
+            shifted = shifted_april(beta[april], influence[:, april], rng, draws)
         signs = rng.choice([-1., 1.], size=(draws, len(blocks)))
         perturb = signs @ blocks
         ratio = np.exp(beta[selected])
         ci = np.exp(beta[selected] + np.quantile(perturb, [.025, .975], axis=0))
+        if length == 28:
+            if not np.allclose(shifted[0], ci[:, 1], rtol=0, atol=1e-10):
+                raise ValueError("Offset zero disagrees with the reference interval")
+            contains_one = (shifted[:, 0] <= 1) & (shifted[:, 1] >= 1)
+            print("April / January, 28-day grids containing 1:", contains_one.sum(),
+                  "of 28. Upper limit range:",
+                  np.round([shifted[:, 1].min(), shifted[:, 1].max()], 5))
         print(length, "days", len(blocks), "blocks")
         print(pd.DataFrame(dict(ratio=ratio, lower=ci[0], upper=ci[1]), index=labels).round(4))
 
 
 def main(path):
     totals, wide = panel(path)
+    by_month = wide.sum(axis=1).groupby([wide.index.year, wide.index.month]).mean().unstack()
+    print("Unadjusted April / January, ten districts, mean daily counts")
+    print((by_month[4] / by_month[1]).round(4).to_string())
+    print("Unadjusted 2025 / 2018, mean daily counts by district")
+    print((wide.loc["2025"].mean() / wide.loc["2018"].mean()).round(4).to_string())
     for tag, daily in [("all reports", totals), ("city", wide.sum(axis=1))]:
         for excluded in [(), (2020, 2023)] + [(y,) for y in range(2018, 2026)]:
             sub = daily[~daily.index.year.isin(excluded)]
