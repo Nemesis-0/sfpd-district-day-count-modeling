@@ -2,6 +2,8 @@
 
 This project analyzes San Francisco Police Department (SFPD) incident reports using **PySpark, Spark SQL, and statistical count modeling**. The analysis emphasizes reproducible data processing, careful construction of analytical units, temporal and geographic patterns, model diagnostics, and robustness assessment.
 
+Across ten districts, the adjusted count ratio for 2025 versus 2018 stayed close to 0.625 when influential years were omitted. The smaller April–January contrast was more sensitive to time dependence. [See the block analysis](#how-much-does-the-dependence-assumption-matter).
+
 ## Project Overview
 
 The raw DataSF dataset contains more than one million rows, with multiple rows potentially associated with the same police report because a report may contain multiple incident categories. The analysis therefore distinguishes **row-level, report-level, and report-category-level** records before constructing the primary analytical datasets.
@@ -75,12 +77,14 @@ These results describe report volume rather than population- or exposure-adjuste
 
 Across the pooled 2018–2025 period:
 
-- **April** has the lowest mean daily Initial-report volume.
+- **April** has the lowest mean daily Initial-report volume in this snapshot (231.14, compared with 232.35 in December).
 - **August** has the highest mean daily Initial-report volume.
 - **Friday** has the highest mean daily volume across weekdays.
 - **Sunday** has the lowest.
 
 Recorded incident times also exhibit substantial heaping at round clock times, particularly minutes `00` and `30`, so hourly patterns are interpreted cautiously.
+
+The unadjusted calendar comparison includes all **709,510** Initial reports. Removing each year in turn leaves April lowest in four samples and December in four. Without 2020, December is lowest at 234.29. Without both 2020 and 2023, March is lowest at 231.85. These post-hoc exclusions illustrate sensitivity to year composition. The ten-district model uses **697,486** reports on 29,220 district-days.
 
 ## Count Modeling
 
@@ -174,6 +178,21 @@ The substantive effect estimates are highly stable between NB2 and GEE:
 - Maximum relative count-ratio difference: **0.899%**
 
 The GEE analysis is therefore used as a **coefficient-stability sensitivity analysis** rather than as a replacement for the primary NB2 specification.
+
+### How much does the dependence assumption matter?
+
+The [calendar sensitivity script](calendar_sensitivity.py) fits the same log mean with dispersion fixed at 0.0382. It sums first-order score influences over all ten districts by date. Each contiguous block receives one random sign shared by every district and date in that block. These are approximate 95% multiplier intervals using 9,999 draws, starting on January 1, 2018 and retaining the short final block.
+
+| Expected count ratio | Estimate | 14 days | 28 days | 56 days |
+|---|---:|---:|---:|---:|
+| 2025 / 2018 | 0.625 | 0.612–0.639 | 0.611–0.640 | 0.610–0.640 |
+| April / January | 0.941 | 0.895–0.990 | 0.884–1.002 | 0.875–1.011 |
+| August / January | 1.030 | 0.980–1.083 | 0.967–1.096 | 0.958–1.105 |
+| Friday / Monday | 1.101 | 1.087–1.114 | 1.087–1.115 | 1.085–1.117 |
+
+The April interval includes 1 at 28 and 56 days. The April ratio also moves to 0.988 without 2020, 0.925 without 2023 and 0.977 without both. The estimated 2025 ratio stays near 0.625 in those fits. A common sign preserves within-block co-movement but does not model dependence across blocks or uncertainty about the dispersion estimate. Dates with extreme residuals require independent evidence before attribution.
+
+With the July 22 extract in the project root, run `python3 -B calendar_sensitivity.py`. The additional calculation was tested with Python 3.12.16, NumPy 2.3.5 and pandas 2.2.3. The script checks both populations. It leaves the original Spark workflow unchanged.
 
 ## Interpretation and Limitations
 
