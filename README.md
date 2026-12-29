@@ -1,6 +1,6 @@
 # District-Day Count Modeling of Police Incident Reports
 
-How much does the apparent seasonality of San Francisco police incident reports depend on how we account for nearby days? I used Spark to collapse multiple rows for the same incident, then fit count models to 29,220 district-days from 2018 through 2025.
+How sensitive are seasonal patterns in San Francisco police report counts to assumptions about dependence between nearby days? PySpark collapses rows with the same `Incident ID` into a single report. The count models use 29,220 district-days from 2018 through 2025.
 
 The estimated 2025 count was 62.5% of the 2018 level after adjustment. The smaller April–January difference was less stable. Its 95% interval excluded a ratio of one with 14-day blocks but included one with 28- or 56-day blocks. These counts measure reporting volume. Population exposure and the probability of reporting are unknown.
 
@@ -308,7 +308,7 @@ With NumPy and pandas installed, run these two commands from the repository root
 
 The [daily panel](district_counts.csv) contains 2,922 dates. The first count column includes all 709,510 initial reports. The ten district columns cover 697,486 of those reports. Reports outside San Francisco or without a usable district explain the difference. The scripts check the table, refit the count model and report how the estimates change across block lengths, omitted years and event dates. Only the category breakdown requires individual records.
 
-I derived these counts from the July 22, 2026 [DataSF extract](https://data.sfgov.org/d/wg3w-h783), released under the [Open Data Commons Public Domain Dedication and License](https://opendatacommons.org/licenses/pddl/1-0/). The public table contains no report identifiers or individual locations.
+The daily counts come from the July 22, 2026 [DataSF extract](https://data.sfgov.org/d/wg3w-h783), released under the [Open Data Commons Public Domain Dedication and License](https://opendatacommons.org/licenses/pddl/1-0/). The public table contains no report identifiers or individual locations.
 
 ### Rebuild from the original file
 
