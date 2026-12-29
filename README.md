@@ -2,13 +2,11 @@
 
 **How sensitive are seasonal patterns in San Francisco police reports to dependence between nearby days?**
 
-Initial reports were grouped by incident date across ten districts from 2018 through 2025. The estimated April-to-January count ratio was 0.941. Its 95% interval excluded one with 14-day blocks but included one with 28- and 56-day blocks.
+Initial reports were grouped by incident date across ten districts from 2018 through 2025. The estimated April-to-January count ratio was 0.941. With blocks starting on January 1, 2018, its 95% interval excluded 1 for 14-day blocks and included 1 for 28- and 56-day blocks.
 
 The annual comparison was more stable. Adjusted daily report volume in 2025 was 62.5% of the 2018 level. The panel covers 29,220 district-days. Unknown population exposure and reporting probabilities limit what report counts can say about underlying crime rates.
 
 [Block analysis](#how-much-does-the-dependence-assumption-matter) · [Large residuals and the event calendar](#which-district-days-drive-the-largest-errors)
-
-[Run the analysis on daily counts](#reproducibility) · [Inspect the panel](district_counts.csv)
 
 ## Project Overview
 
@@ -20,7 +18,7 @@ Temporal summaries and district-day counts are indexed by the recorded **Inciden
 
 ## Data
 
-**Source** · [DataSF, Police Department Incident Reports 2018 to Present](https://data.sf.gov/Public-Safety/Police-Department-Incident-Reports-2018-to-Present/wg3w-h783) · [Short link](https://data.sfgov.org/d/wg3w-h783)<br>
+**Source** · [DataSF, Police Department Incident Reports 2018 to Present](https://data.sf.gov/Public-Safety/Police-Department-Incident-Reports-2018-to-Present/wg3w-h783)<br>
 **Snapshot date:** July 22, 2026  
 **Primary analysis period:** January 1, 2018 – December 31, 2025
 
@@ -187,7 +185,7 @@ The GEE analysis is therefore used as a **coefficient-stability sensitivity anal
 
 ### How much does the dependence assumption matter?
 
-The [calendar sensitivity script](calendar_sensitivity.py) fits the same log mean with dispersion fixed at 0.0382. It sums first-order score influences over all ten districts by date. Each contiguous block receives one random sign shared by every district and date in that block. These are approximate 95% multiplier intervals using 9,999 draws, starting on January 1, 2018 and retaining the short final block.
+The script `calendar_sensitivity.py` fits the same log mean with dispersion fixed at 0.0382. It sums first-order score influences over all ten districts by date. Each contiguous block receives one random sign shared by every district and date in that block. These are approximate 95% multiplier intervals using 9,999 draws, starting on January 1, 2018 and retaining the short final block.
 
 The annual comparison and the Friday-to-Monday contrast stayed on the same side of one for all three block lengths. The April-to-January interval crossed one at the two longer lengths.
 
@@ -235,11 +233,16 @@ Adding the event indicators reduced the estimated August-to-January ratio from 1
 
 The April pattern varies much more across periods. Refitting the original specification separately gives April/January ratios of **0.983** in 2018–19, **0.789** in 2020–21 and **1.001** in 2022–25. These post-hoc point estimates do not establish an event effect or a stable seasonal minimum.
 
-Run `python3 -B event_days.py` with the same local file. The reference and indicator fits were also checked against statsmodels GLM. The supplementary scripts require NumPy and pandas only. Tested combinations were Python 3.12.16 with NumPy 2.3.5 and pandas 2.2.3, and Python 3.13.5 with NumPy 2.2.2, pandas 2.2.3 and statsmodels 0.14.4 for the separate GLM check.
+By default, `python3 -B event_days.py` reads `district_counts.csv`. To include the breakdown by incident category, pass the original July 2026 extract as an argument. The reference and indicator fits were also checked against statsmodels GLM. The supplementary scripts require NumPy and pandas only. Tested combinations were Python 3.12.16 with NumPy 2.3.5 and pandas 2.2.3, and Python 3.13.5 with NumPy 2.2.2, pandas 2.2.3 and statsmodels 0.14.4 for the separate GLM check.
 
-**Calendar sources** · Outside Lands, Friday through Sunday, with links to transit notices for [2018](https://www.sfmta.com/blog/weekend-outside-lands-pistahan-parade-and-salesforce-transit-center-block-party), [2019](https://www.sfmta.com/ar/media/18510/download?inline=#page=8), [2021](https://www.sfmta.com/media/28962/download?inline=#page=1), [2022](https://www.sfmta.com/media/32604/download?inline=#page=1), [2023](https://www.sfmta.com/notices/outside-lands-2023), [2024](https://www.sfmta.com/notices/outside-lands-2024) and [2025](https://www.sfmta.com/reports/outside-lands-fri-aug-8-sun-aug-10). The 2021 dates were in October.
+<details>
+<summary>Sources for festival and parade dates</summary>
+
+**Outside Lands** · Friday through Sunday, with links to transit notices for [2018](https://www.sfmta.com/blog/weekend-outside-lands-pistahan-parade-and-salesforce-transit-center-block-party), [2019](https://www.sfmta.com/ar/media/18510/download?inline=#page=8), [2021](https://www.sfmta.com/media/28962/download?inline=#page=1), [2022](https://www.sfmta.com/media/32604/download?inline=#page=1), [2023](https://www.sfmta.com/notices/outside-lands-2023), [2024](https://www.sfmta.com/notices/outside-lands-2024) and [2025](https://www.sfmta.com/reports/outside-lands-fri-aug-8-sun-aug-10). The 2021 dates were in October.
 
 **Pride parade dates** · [2018](https://abc7news.com/post/1-million-expected-to-gather-for-sf-pride-parade-festivities/3644542/), [2019](https://www.sfmta.com/blog/pride-weekend-2019-generations-resistance), [2022](https://www.sfmta.com/blog/person-pride-parade-celebrations-return-month), [2023](https://www.sfmta.com/sites/default/files/reports-and-documents/2023/06/weekend_061423.pdf#page=4), [2024](https://www.sfmta.com/tl/node/39769) and [2025](https://www.sfmta.com/blog/countdown-pride-weekend-events-explore-and-muni-travel-tips). Only parade Sunday enters the indicator.
+
+</details>
 
 ## Interpretation and Limitations
 
@@ -281,6 +284,7 @@ Adjusted district effects should therefore be interpreted as average differences
 sfpd_district_day_count_modeling.ipynb   # Complete analysis notebook
 calendar_sensitivity.py        # Date blocks and calendar ranks
 event_days.py                  # District-day influence and period fits
+district_counts.csv            # Daily totals and counts for ten districts
 requirements.txt               # Python dependencies
 .gitignore                     # Excludes raw data and local files
 ```
@@ -314,14 +318,14 @@ With NumPy and pandas installed, run these two commands from the repository root
 
 The [daily panel](district_counts.csv) contains 2,922 dates. The first count column includes all 709,510 initial reports. The ten district columns cover 697,486 of those reports. Reports outside San Francisco or without a usable district explain the difference. The scripts check the table, refit the count model and report how the estimates change across block lengths, omitted years and event dates. Only the category breakdown requires individual records.
 
-The daily counts come from the July 22, 2026 [DataSF extract](#data), released under the [Open Data Commons Public Domain Dedication and License](https://opendatacommons.org/licenses/pddl/1-0/). The public table contains no report identifiers or individual locations.
+The daily counts come from the July 22, 2026 DataSF extract, released under the [Open Data Commons Public Domain Dedication and License](https://opendatacommons.org/licenses/pddl/1-0/). The public table contains no report identifiers or individual locations.
 
 ### Rebuild from the original file
 
     python3 -B calendar_sensitivity.py sfpd_incidents_2018_present_2026-07-22.csv
     python3 -B event_days.py sfpd_incidents_2018_present_2026-07-22.csv
 
-With a path supplied, the scripts verify the SHA-256 in [calendar_sensitivity.py](calendar_sensitivity.py), rebuild the panel and compare each count. A fresh download can include revisions to older incidents. Renaming it will not reproduce the archived extract.
+With a path supplied, the scripts verify the SHA-256 in `calendar_sensitivity.py`, rebuild the panel and compare each count. A fresh download can include revisions to older incidents. Renaming it will not reproduce the archived extract.
 
 ### Run the full Spark notebook
 
