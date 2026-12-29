@@ -1,8 +1,10 @@
 # District-Day Count Modeling of Police Incident Reports
 
-How sensitive are seasonal patterns in San Francisco police report counts to assumptions about dependence between nearby days? PySpark collapses rows with the same `Incident ID` into a single report. The count models use 29,220 district-days from 2018 through 2025.
+**How sensitive are seasonal patterns in San Francisco police reports to dependence between nearby days?**
 
-The estimated 2025 count was 62.5% of the 2018 level after adjustment. The smaller April–January difference was less stable. Its 95% interval excluded a ratio of one with 14-day blocks but included one with 28- or 56-day blocks. These counts measure reporting volume. Population exposure and the probability of reporting are unknown.
+Initial reports were grouped by incident date across ten districts from 2018 through 2025. The estimated April-to-January count ratio was 0.941. Its 95% interval excluded one with 14-day blocks but included one with 28- and 56-day blocks.
+
+The annual comparison was more stable. Adjusted daily report volume in 2025 was 62.5% of the 2018 level. The panel covers 29,220 district-days. Unknown population exposure and reporting probabilities limit what report counts can say about underlying crime rates.
 
 [Block analysis](#how-much-does-the-dependence-assumption-matter) · [Large residuals and the event calendar](#which-district-days-drive-the-largest-errors)
 
@@ -10,7 +12,7 @@ The estimated 2025 count was 62.5% of the 2018 level after adjustment. The small
 
 ## Project Overview
 
-The raw DataSF dataset contains more than one million rows, with multiple rows potentially associated with the same police report because a report may contain multiple incident categories. The analysis therefore distinguishes **row-level, report-level, and report-category-level** records before constructing the primary analytical datasets.
+A police report can have several rows in DataSF, one for each recorded category. PySpark groups rows by `Incident ID` before counting reports. A separate table retains the individual report categories.
 
 The main analysis focuses on `Initial`, `Coplogic Initial`, and `Vehicle Initial` reports from **January 1, 2018 through December 31, 2025**. Supplement reports are excluded so that later updates to existing reports are not treated as new report occurrences.
 
@@ -18,7 +20,7 @@ Temporal summaries and district-day counts are indexed by the recorded **Inciden
 
 ## Data
 
-**Source** · [DataSF, Police Department Incident Reports 2018 to Present](https://data.sfgov.org/d/wg3w-h783)<br>
+**Source** · [DataSF, Police Department Incident Reports 2018 to Present](https://data.sf.gov/Public-Safety/Police-Department-Incident-Reports-2018-to-Present/wg3w-h783) · [Short link](https://data.sfgov.org/d/wg3w-h783)<br>
 **Snapshot date:** July 22, 2026  
 **Primary analysis period:** January 1, 2018 – December 31, 2025
 
@@ -187,6 +189,8 @@ The GEE analysis is therefore used as a **coefficient-stability sensitivity anal
 
 The [calendar sensitivity script](calendar_sensitivity.py) fits the same log mean with dispersion fixed at 0.0382. It sums first-order score influences over all ten districts by date. Each contiguous block receives one random sign shared by every district and date in that block. These are approximate 95% multiplier intervals using 9,999 draws, starting on January 1, 2018 and retaining the short final block.
 
+The annual comparison and the Friday-to-Monday contrast stayed on the same side of one for all three block lengths. The April-to-January interval crossed one at the two longer lengths.
+
 | Expected count ratio | Estimate | 14 days | 28 days | 56 days |
 |---|---:|---:|---:|---:|
 | 2025 / 2018 | 0.625 | 0.612–0.639 | 0.611–0.640 | 0.610–0.640 |
@@ -194,7 +198,7 @@ The [calendar sensitivity script](calendar_sensitivity.py) fits the same log mea
 | August / January | 1.030 | 0.980–1.083 | 0.967–1.096 | 0.958–1.105 |
 | Friday / Monday | 1.101 | 1.087–1.114 | 1.087–1.115 | 1.085–1.117 |
 
-The April interval includes 1 at 28 and 56 days. The April ratio also moves to 0.988 without 2020, 0.925 without 2023 and 0.977 without both. The estimated 2025 ratio stays near 0.625 in those fits. A common sign preserves within-block co-movement but does not model dependence across blocks or uncertainty about the dispersion estimate. Dates with extreme residuals require independent evidence before attribution.
+The April ratio also moves to 0.988 without 2020, 0.925 without 2023 and 0.977 without both. The estimated 2025 ratio stays near 0.625 in those fits. A common sign preserves within-block co-movement but does not model dependence across blocks or uncertainty about the dispersion estimate. Dates with extreme residuals require independent evidence before attribution.
 
 Using the included daily counts, run `python3 -B calendar_sensitivity.py`. The additional calculation was tested with Python 3.12.16, NumPy 2.3.5 and pandas 2.2.3. The script checks both populations. It leaves the original Spark workflow unchanged.
 
@@ -219,6 +223,8 @@ The ten largest positive Pearson residuals occurred in two districts. Six Richmo
 
 The events and districts were selected after looking at the residuals. The expanded calendar includes 21 Richmond festival days and six Tenderloin parade days. The adjusted NB2 model adds one indicator for each event in its corresponding district, with dispersion fixed at 0.0382. Separate omission checks remove either district days or every district on the selected dates.
 
+Adding the event indicators reduced the estimated August-to-January ratio from 1.030 to 1.014. The annual ratio changed by less than 0.0003.
+
 | Fit | 2025 / 2018 | April / January | August / January | Friday / Monday |
 |---|---:|---:|---:|---:|
 | Original mean | 0.62516 | 0.94069 | 1.02963 | 1.10064 |
@@ -227,7 +233,7 @@ The events and districts were selected after looking at the residuals. The expan
 | Omit the same ten dates citywide | 0.62511 | 0.94076 | 1.01994 | 1.09915 |
 | Omit all 27 calendar cells | 0.62487 | 0.94075 | 1.01296 | 1.09761 |
 
-The August contrast shrinks when the calendar enters the model. The annual contrast changes by less than 0.0003. The April pattern varies much more across periods. Refitting the original specification separately gives April/January ratios of **0.983** in 2018–19, **0.789** in 2020–21 and **1.001** in 2022–25. These post-hoc point estimates do not establish an event effect or a stable seasonal minimum.
+The April pattern varies much more across periods. Refitting the original specification separately gives April/January ratios of **0.983** in 2018–19, **0.789** in 2020–21 and **1.001** in 2022–25. These post-hoc point estimates do not establish an event effect or a stable seasonal minimum.
 
 Run `python3 -B event_days.py` with the same local file. The reference and indicator fits were also checked against statsmodels GLM. The supplementary scripts require NumPy and pandas only. Tested combinations were Python 3.12.16 with NumPy 2.3.5 and pandas 2.2.3, and Python 3.13.5 with NumPy 2.2.2, pandas 2.2.3 and statsmodels 0.14.4 for the separate GLM check.
 
@@ -308,7 +314,7 @@ With NumPy and pandas installed, run these two commands from the repository root
 
 The [daily panel](district_counts.csv) contains 2,922 dates. The first count column includes all 709,510 initial reports. The ten district columns cover 697,486 of those reports. Reports outside San Francisco or without a usable district explain the difference. The scripts check the table, refit the count model and report how the estimates change across block lengths, omitted years and event dates. Only the category breakdown requires individual records.
 
-The daily counts come from the July 22, 2026 [DataSF extract](https://data.sfgov.org/d/wg3w-h783), released under the [Open Data Commons Public Domain Dedication and License](https://opendatacommons.org/licenses/pddl/1-0/). The public table contains no report identifiers or individual locations.
+The daily counts come from the July 22, 2026 [DataSF extract](#data), released under the [Open Data Commons Public Domain Dedication and License](https://opendatacommons.org/licenses/pddl/1-0/). The public table contains no report identifiers or individual locations.
 
 ### Rebuild from the original file
 
