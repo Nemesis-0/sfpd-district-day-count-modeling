@@ -2,7 +2,7 @@
 
 This project analyzes San Francisco Police Department (SFPD) incident reports using **PySpark, Spark SQL, and statistical count modeling**. The analysis emphasizes reproducible data processing, careful construction of analytical units, temporal and geographic patterns, model diagnostics, and robustness assessment.
 
-Across ten districts, the adjusted count ratio for 2025 versus 2018 stayed close to 0.625 when influential years were omitted. The smaller April–January contrast was more sensitive to time dependence. [See the block analysis](#how-much-does-the-dependence-assumption-matter).
+Across ten districts, the adjusted count ratio for 2025 versus 2018 stayed close to 0.625 when influential years were omitted. The smaller April–January contrast was more sensitive to time dependence. [Block analysis](#how-much-does-the-dependence-assumption-matter) · [Large residuals and the event calendar](#which-district-days-drive-the-largest-errors)
 
 ## Project Overview
 
@@ -194,6 +194,43 @@ The April interval includes 1 at 28 and 56 days. The April ratio also moves to 0
 
 With the July 22 extract in the project root, run `python3 -B calendar_sensitivity.py`. The additional calculation was tested with Python 3.12.16, NumPy 2.3.5 and pandas 2.2.3. The script checks both populations. It leaves the original Spark workflow unchanged.
 
+### Which district days drive the largest errors?
+
+On August 12, 2023, Richmond recorded **156 initial reports** against a fitted mean of **17.84**. The average on the four preceding and four following Saturdays was 21.5. Of the 156 report IDs, 134 included a Larceny Theft category. That count is the same using just the first row per ID or checking all categories attached to the ID.
+
+The ten largest positive Pearson residuals occurred in two districts. Six Richmond dates coincided with Outside Lands. Four Tenderloin dates coincided with Pride parade Sundays. These are incident dates. The district and date do not identify an individual report as event-related.
+
+| Incident date | Police district | Reports | Fitted mean | Pearson residual |
+|---|---|---:|---:|---:|
+| 2023-08-12 | Richmond | 156 | 17.84 | 25.22 |
+| 2024-08-10 | Richmond | 106 | 14.49 | 19.29 |
+| 2023-08-13 | Richmond | 115 | 16.64 | 18.86 |
+| 2022-06-26 | Tenderloin | 136 | 22.94 | 17.23 |
+| 2023-08-11 | Richmond | 107 | 19.23 | 15.20 |
+| 2024-06-30 | Tenderloin | 97 | 18.30 | 14.11 |
+| 2019-06-30 | Tenderloin | 107 | 24.48 | 11.99 |
+| 2023-06-25 | Tenderloin | 94 | 22.53 | 11.04 |
+| 2019-08-10 | Richmond | 70 | 19.38 | 8.72 |
+| 2024-08-09 | Richmond | 57 | 15.62 | 8.29 |
+
+The events and districts were selected after looking at the residuals. The expanded calendar includes 21 Richmond festival days and six Tenderloin parade days. The adjusted NB2 model adds one indicator for each event in its corresponding district, with dispersion fixed at 0.0382. Separate omission checks remove either district days or every district on the selected dates.
+
+| Fit | 2025 / 2018 | April / January | August / January | Friday / Monday |
+|---|---:|---:|---:|---:|
+| Original mean | 0.62516 | 0.94069 | 1.02963 | 1.10064 |
+| Add both indicators | 0.62495 | 0.94074 | 1.01360 | 1.09717 |
+| Omit ten largest positive residuals | 0.62513 | 0.94075 | 1.01937 | 1.09904 |
+| Omit the same ten dates citywide | 0.62511 | 0.94076 | 1.01994 | 1.09915 |
+| Omit all 27 calendar cells | 0.62487 | 0.94075 | 1.01296 | 1.09761 |
+
+The August contrast shrinks when the calendar enters the model. The annual contrast changes by less than 0.0003. The April pattern varies much more across periods. Refitting the original specification separately gives April/January ratios of **0.983** in 2018–19, **0.789** in 2020–21 and **1.001** in 2022–25. These post-hoc point estimates do not establish an event effect or a stable seasonal minimum.
+
+Run `python3 -B event_days.py` with the same local file. The reference and indicator fits were also checked against statsmodels GLM. The supplementary scripts require NumPy and pandas only. Tested combinations were Python 3.12.16 with NumPy 2.3.5 and pandas 2.2.3, and Python 3.13.5 with NumPy 2.2.2, pandas 2.2.3 and statsmodels 0.14.4 for the separate GLM check.
+
+**Calendar sources** · Outside Lands, Friday through Sunday, with links to transit notices for [2018](https://www.sfmta.com/blog/weekend-outside-lands-pistahan-parade-and-salesforce-transit-center-block-party), [2019](https://www.sfmta.com/ar/media/18510/download?inline=#page=8), [2021](https://www.sfmta.com/media/28962/download?inline=#page=1), [2022](https://www.sfmta.com/media/32604/download?inline=#page=1), [2023](https://www.sfmta.com/notices/outside-lands-2023), [2024](https://www.sfmta.com/notices/outside-lands-2024) and [2025](https://www.sfmta.com/reports/outside-lands-fri-aug-8-sun-aug-10). The 2021 dates were in October.
+
+**Pride parade dates** · [2018](https://abc7news.com/post/1-million-expected-to-gather-for-sf-pride-parade-festivities/3644542/), [2019](https://www.sfmta.com/blog/pride-weekend-2019-generations-resistance), [2022](https://www.sfmta.com/blog/person-pride-parade-celebrations-return-month), [2023](https://www.sfmta.com/sites/default/files/reports-and-documents/2023/06/weekend_061423.pdf#page=4), [2024](https://www.sfmta.com/tl/node/39769) and [2025](https://www.sfmta.com/blog/countdown-pride-weekend-events-explore-and-muni-travel-tips). Only parade Sunday enters the indicator.
+
 ## Interpretation and Limitations
 
 ### Reported Incidents versus Underlying Crime
@@ -232,6 +269,8 @@ Adjusted district effects should therefore be interpreted as average differences
 
 ```text
 sfpd_district_day_count_modeling.ipynb   # Complete analysis notebook
+calendar_sensitivity.py        # Date blocks and calendar ranks
+event_days.py                  # District-day influence and period fits
 requirements.txt               # Python dependencies
 .gitignore                     # Excludes raw data and local files
 ```
